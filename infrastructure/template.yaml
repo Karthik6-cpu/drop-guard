@@ -1,0 +1,129 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: DropGuard - AI-Powered Student Dropout Prevention and Scholarship Intelligence Platform
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: CORS allowed origin for frontend
+  BedrockModelId:
+    Type: String
+    Default: "amazon.nova-lite-v1:0"
+    Description: Amazon Bedrock model ID for Saathi AI (e.g. amazon.nova-lite-v1:0)
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 15
+    MemorySize: 256
+    CodeUri: ../backend/
+    Environment:
+      Variables:
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        SCHOLARSHIPS_TABLE: !Ref ScholarshipsTable
+
+Resources:
+  DropGuardApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+
+  ScholarshipsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: DropGuardScholarships
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: scholarship_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: scholarship_id
+          KeyType: HASH
+
+  HealthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.handlers.health_handler
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DropGuardApi
+            Path: /health
+            Method: GET
+
+  AssessmentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.handlers.assessment_handler
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DropGuardApi
+            Path: /assessment
+            Method: POST
+
+  SimulateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.handlers.simulate_handler
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DropGuardApi
+            Path: /simulate
+            Method: POST
+
+  ScholarshipsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.handlers.scholarships_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ScholarshipsTable
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DropGuardApi
+            Path: /scholarships
+            Method: GET
+
+  MentorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: functions.handlers.mentor_handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: "*"
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DropGuardApi
+            Path: /mentor
+            Method: POST
+
+Outputs:
+  ApiEndpoint:
+    Description: HTTP API endpoint URL
+    Value: !Sub "https://${DropGuardApi}.execute-api.${AWS::Region}.amazonaws.com"
+  ScholarshipsTableName:
+    Description: DynamoDB table for scholarship records
+    Value: !Ref ScholarshipsTable
