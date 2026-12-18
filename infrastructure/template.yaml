@@ -5,8 +5,8 @@ Description: DropGuard - AI-Powered Student Dropout Prevention and Scholarship I
 Parameters:
   AllowedOrigin:
     Type: String
-    Default: "*"
-    Description: CORS allowed origin for frontend
+    Default: "https://elaborate-dodol-1a2ec4.netlify.app"
+    Description: CORS allowed origin for Netlify frontend
   BedrockModelId:
     Type: String
     Default: "amazon.nova-lite-v1:0"
@@ -28,6 +28,9 @@ Resources:
   DropGuardApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
       CorsConfiguration:
         AllowOrigins:
           - !Ref AllowedOrigin

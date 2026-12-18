@@ -31,7 +31,7 @@ const NAV_ITEMS = [
 ];
 
 export const AppShell: React.FC = () => {
-  const { mode, darkMode, toggleDarkMode, loadSampleProfile, toasts } = useApp();
+  const { awsConnected, darkMode, toggleDarkMode, loadSampleProfile, toasts } = useApp();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -119,13 +119,13 @@ export const AppShell: React.FC = () => {
             </button>
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                mode === 'cloud'
+                awsConnected
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
                   : 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
-              {mode === 'cloud' ? 'AWS Cloud Mode' : 'Demo Mode (Local Engine)'}
+              {awsConnected ? 'AWS Connected' : 'Offline Demo Mode'}
             </span>
           </div>
 

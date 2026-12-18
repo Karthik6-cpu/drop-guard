@@ -16,6 +16,7 @@ interface Toast {
 interface AppContextValue {
   mode: 'demo' | 'cloud';
   setMode: (m: 'demo' | 'cloud') => void;
+  awsConnected: boolean;
   apiUrl: string;
   darkMode: boolean;
   toggleDarkMode: () => void;
@@ -39,6 +40,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const initialMode = import.meta.env.VITE_APP_MODE === 'cloud' && envApiUrl ? 'cloud' : 'demo';
 
   const [mode, setMode] = useState<'demo' | 'cloud'>(initialMode);
+  const [awsConnected, setAwsConnected] = useState<boolean>(false);
   const [darkMode, setDarkMode] = useState<boolean>(false);
   const [assessmentInput, setAssessmentInput] = useState<StudentAssessmentInput>(
     SAMPLE_PROFILES[0].data
@@ -52,6 +54,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [savedScholarships, setSavedScholarships] = useState<string[]>([]);
   const [savedScenarios, setSavedScenarios] = useState<SavedScenario[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
+
+  useEffect(() => {
+    if (mode !== 'cloud' || !envApiUrl) {
+      setAwsConnected(false);
+      return;
+    }
+    fetch(`${envApiUrl}/health`)
+      .then((r) => setAwsConnected(r.ok))
+      .catch(() => setAwsConnected(false));
+  }, [mode, envApiUrl]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -129,6 +141,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         mode,
         setMode,
+        awsConnected,
         apiUrl: envApiUrl,
         darkMode,
         toggleDarkMode,
